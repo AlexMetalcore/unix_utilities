@@ -27,7 +27,7 @@ int check_path(const char *path) {
 
 int output_from_file(const char *path) {
     int symbol;
-    file = fopen(path, "r+");
+    file = fopen(path, "r");
 
     if (file == NULL) {
         printf("Not able to open the file.");
@@ -43,7 +43,6 @@ int output_from_file(const char *path) {
 }
 
 int live_monitoring_file(const char *path) {
-    int symbol;
     file = fopen(path, "r");
 
     if (file == NULL) {
@@ -51,56 +50,48 @@ int live_monitoring_file(const char *path) {
         exit(0);
     }
 
-    size_t size = 102400;
-    char *buffer = (char *)malloc(size * sizeof(char));
-    int size_buffer = sizeof(buffer);
-
-    long last_position = 0;
+    int symbol;
+    long last_position = 0, line_start = 0;
+    int at_line_start = 1;
 
     setbuf(file, NULL); // Disable buffering data in RAM
 
     while (1)
     {
-        // while ((symbol = fgetc(file)) != EOF) {
-        //     putchar(symbol);
-        //     fflush(stdout);
-        // }
-
-        fseek(file, 0, SEEK_END);//shift pointer to the end of file
+        fseek(file, 0, SEEK_END);//move the cursor to the end in file
         long current_position = ftell(file);
 
         if (current_position < last_position) {
-            last_position = 0;
-            //printf("\033[H\033[J");
-            //system("clear");
-            printf("\n");
-        } else {
-            fseek(file, last_position, SEEK_SET);
-            size_t bytes_to_read = current_position - last_position;
+            last_position = 0;//set last position to 0 if data in file decrease
+        }
 
-            if (bytes_to_read > size_buffer) {
-                printf("Buffer size is too small. Increase the buffer size to read the entire file.\n");
-                bytes_to_read = size_buffer;
+        if (current_position >  last_position) {
+            if (!at_line_start) {
+                putchar('\n');//printing file changing from new line
             }
 
-            size_t bytes_read = fread(buffer, 1, bytes_to_read, file);
-            fwrite(buffer, 1, bytes_read, stdout);
-            fflush(stdout);
+            fseek(file, line_start, SEEK_SET);//move cursor to start position
+            while ((symbol = fgetc(file)) != EOF) {
+                putchar(symbol);
+                at_line_start = (symbol == '\n');
 
+                if (at_line_start) {
+                    line_start = ftell(file);
+                }
+            }
+            
+            fflush(stdout);
             last_position = ftell(file);
         }
 
         // Clear the EOF indicator so feof() or subsequent reads work when new data is written
         clearerr(file);
 
-        // Sleep for 10 milliseconds to lower CPU usage
-        usleep(10000);
+        // Minimum time to sleep to lower CPU usage
+        usleep(10);
     }
 
-    //free(buffer);
-
     fclose(file);
-    printf("\n");
 }
 
 int main (int argc, char **argv) {
