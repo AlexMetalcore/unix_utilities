@@ -8,6 +8,8 @@
 
 FILE *file;
 const char *monitoring = "-f";
+const long default_line_numbers = 10;
+char symbol;
 
 int check_path(const char *path) {
     struct stat path_stat;
@@ -26,7 +28,8 @@ int check_path(const char *path) {
 }
 
 int output_from_file(const char *path) {
-    int symbol;
+    int buffer_size = 102400;
+    char message[default_line_numbers][buffer_size],buffer[buffer_size];
     file = fopen(path, "r");
 
     if (file == NULL) {
@@ -34,8 +37,16 @@ int output_from_file(const char *path) {
         exit(0);
     }
 
-    while ((symbol = fgetc(file)) != EOF) {
-        putchar(symbol);
+    int i, n = 0;
+    while (fgets(buffer, buffer_size, file) != NULL) {
+        strcpy(message[i++], buffer);
+        if (i > default_line_numbers - 1) { // Reset the index to overwrite the oldest line
+            i = 0;
+        }
+    }
+
+    while (n < default_line_numbers) {// Print the last 10 lines in the correct order
+        printf("%s", message[(i + n++) % default_line_numbers]);
     }
 
     fclose(file);
@@ -50,7 +61,6 @@ int live_monitoring_file(const char *path) {
         exit(0);
     }
 
-    int symbol;
     long last_position = 0, line_start = 0;
     int at_line_start = 1;
 
@@ -88,7 +98,7 @@ int live_monitoring_file(const char *path) {
         clearerr(file);
 
         // Minimum time to sleep to lower CPU usage
-        usleep(10);
+        usleep(100000);
     }
 
     fclose(file);
