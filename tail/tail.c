@@ -3,15 +3,14 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#include <dirent.h>
 #include <string.h>
 
-FILE *file;
-const char *monitoring = "-f";
-const int default_line_numbers = 10;
-char symbol;
+static FILE *file;
+static const char *monitoring = "-f";
+static const int default_line_numbers = 10;
+static char symbol;
 
-int check_path(const char *path) {
+static int check_path(const char *path) {
     struct stat path_stat;
 
     if (stat(path, &path_stat) != 0) {
@@ -27,7 +26,7 @@ int check_path(const char *path) {
     }
 }
 
-int output_from_file(const char *path) {
+static int output_from_file(const char *path) {
     int buffer_size = 102400;
     char message[default_line_numbers][buffer_size], buffer[buffer_size];
     file = fopen(path, "r");
@@ -37,7 +36,7 @@ int output_from_file(const char *path) {
         exit(0);
     }
 
-    int i, n = 0;
+    int i = 0, n = 0;
     while (fgets(buffer, buffer_size, file) != NULL) {
         strcpy(message[i++], buffer);
 
@@ -54,7 +53,7 @@ int output_from_file(const char *path) {
     printf("\n");
 }
 
-int live_monitoring_file(const char *path) {
+static int live_monitoring_file(const char *path) {
     file = fopen(path, "r");
 
     if (file == NULL) {
@@ -105,7 +104,7 @@ int live_monitoring_file(const char *path) {
     fclose(file);
 }
 
-int main (int argc, char **argv) {
+int main (const int argc, char **argv) {
     char *path;
     char *command_name = argv[0];
 
@@ -116,7 +115,7 @@ int main (int argc, char **argv) {
 
     if (strcmp(argv[1], monitoring) == 0) {
         path = argv[2];
-        int type_path = check_path(path);
+        const int type_path = check_path(path);
 
         switch (type_path) {
             case 0:
@@ -135,7 +134,7 @@ int main (int argc, char **argv) {
         }
     } else {
         path = argv[1];
-        int type_path = check_path(path);
+        const int type_path = check_path(path);
 
         switch (type_path) {
             case 0:
