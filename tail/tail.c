@@ -8,7 +8,7 @@
 
 FILE *file;
 const char *monitoring = "-f";
-const long default_line_numbers = 10;
+const int default_line_numbers = 10;
 char symbol;
 
 int check_path(const char *path) {
@@ -29,7 +29,7 @@ int check_path(const char *path) {
 
 int output_from_file(const char *path) {
     int buffer_size = 102400;
-    char message[default_line_numbers][buffer_size],buffer[buffer_size];
+    char message[default_line_numbers][buffer_size], buffer[buffer_size];
     file = fopen(path, "r");
 
     if (file == NULL) {
@@ -40,6 +40,7 @@ int output_from_file(const char *path) {
     int i, n = 0;
     while (fgets(buffer, buffer_size, file) != NULL) {
         strcpy(message[i++], buffer);
+
         if (i > default_line_numbers - 1) { // Reset the index to overwrite the oldest line
             i = 0;
         }
@@ -75,7 +76,7 @@ int live_monitoring_file(const char *path) {
             last_position = 0;//set last position to 0 if data in file decrease
         }
 
-        if (current_position >  last_position) {
+        if (current_position > last_position) {
             if (!at_line_start) {
                 putchar('\n');//printing file changing from new line
             }
