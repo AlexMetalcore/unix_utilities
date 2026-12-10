@@ -7,7 +7,8 @@
 
 static FILE *file;
 static const char *monitoring = "-f";
-static const int default_line_numbers = 10;
+static const char *line_count_numbers = "-n";
+static constexpr int default_line_numbers = 10;
 static char symbol;
 
 static int check_path(const char *path) {
@@ -17,18 +18,27 @@ static int check_path(const char *path) {
         return 0;
     }
 
-    if (S_ISDIR(path_stat.st_mode)) {
+    if (S_ISDIR(path_stat.st_mode)) { //directory?
         return 1;
     } 
     
-    if (S_ISREG(path_stat.st_mode)) {
+    if (S_ISREG(path_stat.st_mode)) {//is it a regular file?
         return 2;
     }
 }
 
-static int output_from_file(const char *path) {
-    int buffer_size = 102400;
-    char message[default_line_numbers][buffer_size], buffer[buffer_size];
+static int output_from_file(const char *path, int number_of_rows) {
+    int rows;
+    constexpr int buffer_size = 102400;
+    if (number_of_rows == 0) {
+        rows = default_line_numbers;
+    } else {
+        rows = number_of_rows;
+    }
+
+    char *buffer = malloc(buffer_size * sizeof(*buffer));
+    char (*message)[buffer_size] = malloc(rows * sizeof(*message));//created two-dimensional array with dynamic allocate
+
     file = fopen(path, "r");
 
     if (file == NULL) {
@@ -37,19 +47,22 @@ static int output_from_file(const char *path) {
     }
 
     int i = 0, n = 0;
+
     while (fgets(buffer, buffer_size, file) != NULL) {
         strcpy(message[i++], buffer);
 
-        if (i > default_line_numbers - 1) { // Reset the index to overwrite the oldest line
+        if (i > rows - 1) { // Reset the index to overwrite the oldest line
             i = 0;
         }
     }
 
-    while (n < default_line_numbers) {// Print the last 10 lines in the correct order
-        printf("%s", message[(i + n++) % default_line_numbers]);
+    while (n < rows) {// Print the last 10 lines in the correct order
+        printf("%s", message[(i + n++) % rows]);
     }
 
     fclose(file);
+    free(message);
+    free(buffer);
     printf("\n");
 }
 
@@ -64,12 +77,12 @@ static int live_monitoring_file(const char *path) {
     long last_position = 0, line_start = 0;
     int at_line_start = 1;
 
-    setbuf(file, NULL); // Disable buffering data in RAM
+    setbuf(file, nullptr); // Disable buffering data in RAM
 
     while (1)
     {
         fseek(file, 0, SEEK_END);//move the cursor to the end in file
-        long current_position = ftell(file);
+        const long current_position = ftell(file);
 
         if (current_position < last_position) {
             last_position = 0;//set last position to 0 if data in file decrease
@@ -132,6 +145,30 @@ int main (const int argc, char **argv) {
             default:
                 break;
         }
+    } else if (strcmp(argv[1], line_count_numbers) == 0) {
+        int number_of_rows = atoi(argv[2]);//convert input to integer
+
+        if (number_of_rows == 0) {//if the input is not a number......
+            printf("%s: invalid number of lines: %s \n", command_name, argv[2]);
+            exit(0);
+        }
+
+        path = argv[3];
+        const int type_path = check_path(path);
+
+        switch (type_path) {
+            case 0:
+                printf("%s: cannot open %s for reading: No such file or directory \n", command_name, path);
+                break;
+            case 1:
+                printf("%s: error reading '%s': Is a directory \n", command_name, path);
+                break;
+            case 2:
+                output_from_file(path, number_of_rows);
+                break;
+            default:
+                break;
+        }
     } else {
         path = argv[1];
         const int type_path = check_path(path);
@@ -144,7 +181,7 @@ int main (const int argc, char **argv) {
                 printf("%s: error reading '%s': Is a directory \n", command_name, path);
                 break;
             case 2:
-                output_from_file(path);
+                output_from_file(path, 0);
                 break;
             default:
                 break;
