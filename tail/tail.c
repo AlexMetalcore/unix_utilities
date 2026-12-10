@@ -27,7 +27,14 @@ static int check_path(const char *path) {
     }
 }
 
-static int output_from_file(const char *path, int number_of_rows) {
+static int output_from_file(const char *path, const int number_of_rows) {
+    file = fopen(path, "r");
+
+    if (file == NULL) {
+        printf("Not able to open the file.");
+        exit(0);
+    }
+
     int rows;
     constexpr int buffer_size = 102400;
     if (number_of_rows == 0) {
@@ -38,13 +45,6 @@ static int output_from_file(const char *path, int number_of_rows) {
 
     char *buffer = malloc(buffer_size * sizeof(*buffer));
     char (*message)[buffer_size] = malloc(rows * sizeof(*message));//created two-dimensional array with dynamic allocate
-
-    file = fopen(path, "r");
-
-    if (file == NULL) {
-        printf("Not able to open the file.");
-        exit(0);
-    }
 
     int i = 0, n = 0;
 
@@ -57,13 +57,15 @@ static int output_from_file(const char *path, int number_of_rows) {
     }
 
     while (n < rows) {// Print the last 10 lines in the correct order
-        printf("%s", message[(i + n++) % rows]);
+        fputs(message[(i + n++) % rows], stdout);
+        fflush(stdout);
     }
 
     fclose(file);
     free(message);
     free(buffer);
-    printf("\n");
+
+    putchar('\n');
 }
 
 static int live_monitoring_file(const char *path) {
