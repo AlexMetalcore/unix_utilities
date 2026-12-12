@@ -27,15 +27,15 @@ static int check_path(const char *path) {
     }
 }
 
-static int output_from_file(const char *path, const int number_of_rows) {
+static int output_from_file(const char *path, const long number_of_rows) {
     file = fopen(path, "r");
 
     if (file == NULL) {
         printf("Not able to open the file.");
-        exit(0);
+        exit(EXIT_FAILURE);
     }
 
-    int rows;
+    long rows;
     constexpr int buffer_size = 102400;
     if (number_of_rows == 0) {
         rows = default_line_numbers;
@@ -46,26 +46,32 @@ static int output_from_file(const char *path, const int number_of_rows) {
     char *buffer = malloc(buffer_size * sizeof(*buffer));
     char (*message)[buffer_size] = malloc(rows * sizeof(*message));//created two-dimensional array with dynamic allocate
 
+    if (buffer == NULL) {
+        perror("malloc");
+        exit(EXIT_FAILURE);
+    }
+
+    if (message == NULL) {
+        perror("malloc");
+        exit(EXIT_FAILURE);
+    }
+
     int i = 0, n = 0;
 
     while (fgets(buffer, buffer_size, file) != NULL) {
-        strcpy(message[i++], buffer);
-
-        if (i > rows - 1) { // Reset the index to overwrite the oldest line
-            i = 0;
+        if (i < rows) { // Reset the index to overwrite the oldest line
+            strcpy(message[i++], buffer);
         }
     }
 
-    while (n < rows) {// Print the last 10 lines in the correct order
-        fputs(message[(i + n++) % rows], stdout);
+    while (n <= i) {// Print the last lines in the correct order
+        fputs(message[n++], stdout);
         fflush(stdout);
     }
 
     fclose(file);
     free(message);
     free(buffer);
-
-    putchar('\n');
 }
 
 static int live_monitoring_file(const char *path) {
@@ -73,7 +79,7 @@ static int live_monitoring_file(const char *path) {
 
     if (file == NULL) {
         printf("Not able to open the file.");
-        exit(0);
+        exit(EXIT_FAILURE);
     }
 
     long last_position = 0, line_start = 0;
@@ -88,6 +94,7 @@ static int live_monitoring_file(const char *path) {
 
         if (current_position < last_position) {
             last_position = 0;//set last position to 0 if data in file decrease
+            line_start = 0;//return cursor to the beginning
         }
 
         if (current_position > last_position) {
@@ -101,12 +108,13 @@ static int live_monitoring_file(const char *path) {
                 at_line_start = (symbol == '\n');
 
                 if (at_line_start) {
-                    line_start = ftell(file);
+                    line_start = 0;//output all data from file every time
                 }
             }
             
             fflush(stdout);
             last_position = ftell(file);
+            putchar('\n');//printing file changing from new line
         }
 
         // Clear the EOF indicator so feof() or subsequent reads work when new data is written
@@ -115,8 +123,6 @@ static int live_monitoring_file(const char *path) {
         // Minimum time to sleep to lower CPU usage
         usleep(100000);
     }
-
-    fclose(file);
 }
 
 int main (const int argc, char **argv) {
@@ -125,7 +131,7 @@ int main (const int argc, char **argv) {
 
     if (argc == 1) {
         printf("%s: Empty parameter \n", command_name);
-        exit(0);
+        exit(EXIT_FAILURE);
     }
 
     if (strcmp(argv[1], monitoring) == 0) {
@@ -148,11 +154,12 @@ int main (const int argc, char **argv) {
                 break;
         }
     } else if (strcmp(argv[1], line_count_numbers) == 0) {
-        int number_of_rows = atoi(argv[2]);//convert input to integer
+        char *number_of_lines = argv[2];
+        const long number_of_rows = labs(strtol(argv[2], &number_of_lines, 10));//convert input to integer
 
         if (number_of_rows == 0) {//if the input is not a number......
             printf("%s: invalid number of lines: %s \n", command_name, argv[2]);
-            exit(0);
+            exit(EXIT_FAILURE);
         }
 
         path = argv[3];
