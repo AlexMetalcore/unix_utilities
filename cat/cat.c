@@ -2,11 +2,9 @@
 #include <stdlib.h>
 #include <sys/types.h>
 #include <sys/stat.h>
-#include <unistd.h>
-#include <dirent.h>
 #include <string.h>
 
-FILE *file;
+static FILE *file;
 
 int check_path(const char *path) {
     struct stat path_stat;
@@ -25,20 +23,20 @@ int check_path(const char *path) {
 }
 
 int output_from_file(const char *path) {
-    int symbol;
     file = fopen(path, "r");
 
     if (file == NULL) {
         printf("Not able to open the file.");
-        exit(0);
+        exit(EXIT_FAILURE);
     }
 
+    int symbol;
     while ((symbol = fgetc(file)) != EOF) {
         putchar(symbol);
     }
 
     fclose(file);
-    printf("\n");
+    putchar('\n');
 }
 
 int main (int argc, char **argv) {
@@ -46,7 +44,7 @@ int main (int argc, char **argv) {
 
     if (argc == 1) {
         printf("%s: Empty parameter \n", command_name);
-        exit(0);
+        exit(EXIT_FAILURE);
     }
 
     char *path = argv[1];
