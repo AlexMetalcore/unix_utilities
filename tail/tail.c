@@ -9,7 +9,7 @@ static FILE *file;
 static const char *monitoring = "-f";
 static const char *line_count_numbers = "-n";
 static constexpr int default_line_numbers = 10;
-static char symbol;
+static int symbol;
 static const int time_sleep = 100000;
 
 static int check_path(const char *path) {
@@ -57,17 +57,23 @@ static int output_from_file(const char *path, const long number_of_rows) {
         exit(EXIT_FAILURE);
     }
 
-    int i = 0, n = 0;
+    int row = 0, filled = 0;
 
     while (fgets(buffer, buffer_size, file) != NULL) {
-        if (i < rows) { // Reset the index to overwrite the oldest line
-            strcpy(message[i++], buffer);
+        strcpy(message[row++], buffer);
+
+        if (filled < rows) {
+           ++filled;
+        }
+
+        if (row > rows - 1) { // Reset the index to overwrite the oldest line
+            row = 0;
         }
     }
 
-    while (n <= i) {// Print the last lines in the correct order
-        fputs(message[n++], stdout);
-        fflush(stdout);
+    const int start = filled == rows ? row : 0;
+    for (int n = 0; n < filled; ++n) {
+        fputs(message[(start + n) % rows], stdout);
     }
 
     fclose(file);
@@ -106,7 +112,7 @@ static int live_monitoring_file(const char *path) {
             fseek(file, line_start, SEEK_SET);//move cursor to start position
             while ((symbol = fgetc(file)) != EOF) {
                 putchar(symbol);
-                at_line_start = (symbol == '\n');
+                at_line_start = symbol == '\n';
 
                 if (at_line_start) {
                     line_start = 0;//output all data from file every time
