@@ -10,6 +10,7 @@ static const char *monitoring = "-f";
 static const char *line_count_numbers = "-n";
 static constexpr int default_line_numbers = 10;
 static char symbol;
+static const int time_sleep = 100000;
 
 static int check_path(const char *path) {
     struct stat path_stat;
@@ -121,7 +122,7 @@ static int live_monitoring_file(const char *path) {
         clearerr(file);
 
         // Minimum time to sleep to lower CPU usage
-        usleep(100000);
+        usleep(time_sleep);
     }
 }
 
