@@ -71,9 +71,10 @@ static int output_from_file(const char *path, const long number_of_rows) {
         }
     }
 
+    //tart sets the print order so the oldest line appears first, even after the buffer wraps.
     const int start = filled == rows ? row : 0;
-    for (int n = 0; n < filled; ++n) {
-        fputs(message[(start + n) % rows], stdout);
+    for (int i = 0; i < filled; i++) {
+        fputs(message[(start + i) % rows], stdout);
     }
 
     free(message);
