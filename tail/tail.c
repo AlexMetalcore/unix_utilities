@@ -165,8 +165,8 @@ int main (const int argc, char **argv) {
         char *number_of_lines = argv[2];
         const long number_of_rows = labs(strtol(argv[2], &number_of_lines, 10));//convert input to integer
 
-        if (number_of_rows == 0) {//if the input is not a number......
-            printf("%s: invalid number of lines: %s \n", command_name, argv[2]);
+        if (number_of_rows == 0 || *number_of_lines != '\0') {//if the input is not a number......
+            printf("%s: invalid number of lines: '%s' \n", command_name, argv[2]);
             exit(EXIT_FAILURE);
         }
 
