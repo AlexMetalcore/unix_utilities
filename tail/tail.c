@@ -31,7 +31,7 @@ static int check_path(const char *path) {
 static int output_from_file(const char *path, const long number_of_rows) {
     file = fopen(path, "r");
 
-    if (file == NULL) {
+    if (!file) {
         printf("Not able to open the file.");
         exit(EXIT_FAILURE);
     }
@@ -76,15 +76,15 @@ static int output_from_file(const char *path, const long number_of_rows) {
         fputs(message[(start + n) % rows], stdout);
     }
 
-    fclose(file);
     free(message);
     free(buffer);
+    fclose(file);
 }
 
 static int live_monitoring_file(const char *path) {
     file = fopen(path, "r");
 
-    if (file == NULL) {
+    if (!file) {
         printf("Not able to open the file.");
         exit(EXIT_FAILURE);
     }
