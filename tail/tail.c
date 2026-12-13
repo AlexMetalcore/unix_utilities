@@ -28,7 +28,7 @@ static int check_path(const char *path) {
     }
 }
 
-static int output_from_file(const char *path, const long number_of_rows) {
+static void output_from_file(const char *path, const long number_of_rows) {
     file = fopen(path, "r");
 
     if (!file) {
@@ -163,14 +163,24 @@ int main (const int argc, char **argv) {
         }
     } else if (strcmp(argv[1], line_count_numbers) == 0) {
         char *number_of_lines = argv[2];
+        if (number_of_lines == NULL) {
+            printf("%s: you must be add count of lines \n", command_name);
+            exit(EXIT_FAILURE);
+        }
+
         const long number_of_rows = labs(strtol(argv[2], &number_of_lines, 10));//convert input to integer
 
-        if (number_of_rows == 0 || *number_of_lines != '\0') {//if the input is not a number......
+        if (number_of_rows == 0 || *number_of_lines != '\0') {//if the input is not a number
             printf("%s: invalid number of lines: '%s' \n", command_name, argv[2]);
             exit(EXIT_FAILURE);
         }
 
         path = argv[3];
+
+        if (argv[3] == NULL) {
+            printf("%s: you must be add file for reading \n", command_name);
+            exit(EXIT_FAILURE);
+        }
         const int type_path = check_path(path);
 
         switch (type_path) {
