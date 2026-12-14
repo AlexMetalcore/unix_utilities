@@ -5,7 +5,6 @@
 #include <unistd.h>
 #include <string.h>
 
-static FILE *file;
 static const char *monitoring = "-f";
 static const char *line_count_numbers = "-n";
 static constexpr int default_line_numbers = 10;
@@ -28,13 +27,19 @@ static int check_path(const char *path) {
     }
 }
 
-static void output_from_file(const char *path, const long number_of_rows) {
-    file = fopen(path, "r");
+static FILE *open_file(const char *path) {
+    FILE *file = fopen(path, "r");
 
     if (!file) {
         printf("Not able to open the file.");
         exit(EXIT_FAILURE);
     }
+
+    return file;
+}
+
+static void get_data(const char *path, const long number_of_rows) {
+    FILE *file = open_file(path);
 
     long rows;
     if (number_of_rows == 0) {
@@ -81,13 +86,8 @@ static void output_from_file(const char *path, const long number_of_rows) {
     fclose(file);
 }
 
-static int live_monitoring_file(const char *path) {
-    file = fopen(path, "r");
-
-    if (!file) {
-        printf("Not able to open the file.");
-        exit(EXIT_FAILURE);
-    }
+static void live_monitoring(const char *path) {
+    FILE *file = open_file(path);
 
     long last_position = 0, line_start = 0;
     int at_line_start = 1;
@@ -132,8 +132,6 @@ static int live_monitoring_file(const char *path) {
         // Minimum time to sleep to lower CPU usage
         usleep(time_sleep);
     }
-
-    free(buffer);
 }
 
 int main (const int argc, char **argv) {
@@ -159,7 +157,7 @@ int main (const int argc, char **argv) {
                 printf("%s: no files remaining \n", command_name);
                 break;
             case 2:
-                live_monitoring_file(path);
+                live_monitoring(path);
                 break;
             default:
                 break;
@@ -194,7 +192,7 @@ int main (const int argc, char **argv) {
                 printf("%s: error reading '%s': Is a directory \n", command_name, path);
                 break;
             case 2:
-                output_from_file(path, number_of_rows);
+                get_data(path, number_of_rows);
                 break;
             default:
                 break;
@@ -211,7 +209,7 @@ int main (const int argc, char **argv) {
                 printf("%s: error reading '%s': Is a directory \n", command_name, path);
                 break;
             case 2:
-                output_from_file(path, 0);
+                get_data(path, 0);
                 break;
             default:
                 break;
