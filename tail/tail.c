@@ -9,7 +9,7 @@ static FILE *file;
 static const char *monitoring = "-f";
 static const char *line_count_numbers = "-n";
 static constexpr int default_line_numbers = 10;
-static int symbol;
+static constexpr int buffer_size = 1024000;
 static const int time_sleep = 100000;
 
 static int check_path(const char *path) {
@@ -37,7 +37,6 @@ static void output_from_file(const char *path, const long number_of_rows) {
     }
 
     long rows;
-    constexpr int buffer_size = 102400;
     if (number_of_rows == 0) {
         rows = default_line_numbers;
     } else {
@@ -92,9 +91,14 @@ static int live_monitoring_file(const char *path) {
 
     long last_position = 0, line_start = 0;
     int at_line_start = 1;
+    char *buffer = malloc(buffer_size * sizeof(*buffer));
+
+    if (buffer == NULL) {
+        perror("malloc");
+        exit(EXIT_FAILURE);
+    }
 
     setbuf(file, nullptr); // Disable buffering data in RAM
-
     while (1)
     {
         fseek(file, 0, SEEK_END);//move the cursor to the end in file
@@ -111,18 +115,15 @@ static int live_monitoring_file(const char *path) {
             }
 
             fseek(file, line_start, SEEK_SET);//move cursor to start position
-            while ((symbol = fgetc(file)) != EOF) {
-                putchar(symbol);
-                at_line_start = symbol == '\n';
 
-                if (at_line_start) {
-                    line_start = 0;//output all data from file every time
-                }
+            while (fgets(buffer, buffer_size, file) != NULL) {
+                fputs(buffer, stdout);
+                at_line_start = strchr(buffer, '\n') != NULL ? 1 : 0;
             }
-            
-            fflush(stdout);
+
             last_position = ftell(file);
             putchar('\n');//printing file changing from new line
+            fflush(stdout);
         }
 
         // Clear the EOF indicator so feof() or subsequent reads work when new data is written
@@ -131,6 +132,8 @@ static int live_monitoring_file(const char *path) {
         // Minimum time to sleep to lower CPU usage
         usleep(time_sleep);
     }
+
+    free(buffer);
 }
 
 int main (const int argc, char **argv) {
